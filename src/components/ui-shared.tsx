@@ -62,3 +62,69 @@ export const FormattedDateTime = ({ date }: { date: string | Date }) => {
   if (!mounted) return <span className="opacity-0">--/--/---- --:--</span>;
   return <span>{new Date(date).toLocaleString()}</span>;
 };
+export const RiskBadge = ({ risk }: { risk: 'LOW' | 'MEDIUM' | 'HIGH' }) => {
+  const configs = {
+    LOW: { variant: 'success' as const, label: 'LOW RISK' },
+    MEDIUM: { variant: 'warning' as const, label: 'MEDIUM RISK' },
+    HIGH: { variant: 'error' as const, label: 'HIGH RISK' },
+  };
+
+  const { variant, label } = configs[risk];
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className={cn(
+        "w-2 h-2 rounded-full animate-pulse",
+        risk === 'LOW' ? 'bg-emerald-500' : risk === 'MEDIUM' ? 'bg-amber-500' : 'bg-red-500'
+      )} />
+      <Badge variant={variant}>{label}</Badge>
+    </div>
+  );
+};
+
+export const CountdownTimer = ({ targetDate }: { targetDate: string | Date }) => {
+  const [timeLeft, setTimeLeft] = React.useState('');
+  const [urgency, setUrgency] = React.useState<'normal' | 'warning' | 'critical'>('normal');
+
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      const now = new Date().getTime();
+      const target = new Date(targetDate).getTime();
+      const diff = target - now;
+
+      if (diff <= 0) {
+        setTimeLeft('SLA BREACH');
+        setUrgency('critical');
+        clearInterval(timer);
+        return;
+      }
+
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      if (hours < 0.5 && hours >= 0) {
+        setUrgency('critical');
+      } else if (hours < 2) {
+        setUrgency('warning');
+      } else {
+        setUrgency('normal');
+      }
+
+      setTimeLeft(`${hours}h ${minutes}m ${seconds}s`);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [targetDate]);
+
+  return (
+    <span className={cn(
+      "font-mono font-bold text-sm",
+      urgency === 'critical' ? 'text-red-500 animate-pulse' : 
+      urgency === 'warning' ? 'text-amber-500' : 
+      'text-primary'
+    )}>
+      {timeLeft}
+    </span>
+  );
+};

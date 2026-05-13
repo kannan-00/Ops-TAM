@@ -1,26 +1,32 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useOps } from '../context/OpsContext';
-import { Card, StatusBadge, Badge, FormattedDate, FormattedDateTime } from '../components/ui-shared';
+import { Card, StatusBadge, Badge, FormattedDate, FormattedDateTime, RiskBadge } from '../components/ui-shared';
 import { 
   ArrowLeft, 
-  Truck, 
   User, 
   MapPin, 
-  AlertCircle,
-  Phone
+  FileText,
+  Sparkles,
+  Phone,
+  Truck
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { calculateRiskScore } from '../lib/utils';
+import { IncidentReportModal } from '../components/IncidentReportModal';
 
 export default function ShipmentDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { shipments, drivers, vehicles } = useOps();
+  const [showReport, setShowReport] = useState(false);
 
   const shipment = shipments.find(s => s.id === id);
   if (!shipment) return <div className="p-8 text-center text-foreground/50">Shipment not found</div>;
 
   const driver = drivers.find(d => d.id === shipment.driverId);
   const vehicle = vehicles.find(v => v.id === shipment.vehicleId);
+  const risk = calculateRiskScore(shipment, driver);
 
   return (
     <div className="p-8 space-y-8 max-w-6xl mx-auto">
@@ -42,6 +48,12 @@ export default function ShipmentDetails() {
           <p className="text-foreground/50 font-medium">{shipment.clientName} • Created on <FormattedDate date={shipment.timeline[shipment.timeline.length-1].timestamp} /></p>
         </div>
         <div className="flex gap-3">
+          <button 
+            onClick={() => setShowReport(true)}
+            className="px-4 py-2 bg-primary text-white rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-primary/20 hover:scale-105 transition-transform"
+          >
+            <FileText className="w-4 h-4" /> Generate Report
+          </button>
           <Badge variant={shipment.priority === 'CRITICAL' ? 'error' : 'warning'}>{shipment.priority} Priority</Badge>
         </div>
       </div>
@@ -111,13 +123,34 @@ export default function ShipmentDetails() {
 
         {/* Right Column: Driver & Vehicle */}
         <div className="space-y-8">
+          <Card title="Risk Intelligence" className="bg-gradient-to-br from-primary/5 to-transparent">
+            <div className="flex flex-col gap-4">
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-foreground/50">Current Assessment</span>
+                <RiskBadge risk={risk} />
+              </div>
+              <div className="p-4 rounded-xl bg-surface border border-border">
+                <div className="flex items-start gap-3">
+                  <Sparkles className="w-4 h-4 text-primary mt-1" />
+                  <p className="text-xs leading-relaxed text-foreground/70">
+                    {risk === 'HIGH' 
+                      ? "Critical intervention required. Multiple risk factors identified including driver fatigue and route delays."
+                      : risk === 'MEDIUM'
+                      ? "Monitoring recommended. Some variance in historical performance for this route segment."
+                      : "Operational parameters within normal range. No immediate action required."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Card>
+
           {driver ? (
             <Card title="Driver Assigned">
               <div className="flex items-center gap-4 mb-6">
                 <img src={driver.avatar} alt={driver.name} className="w-16 h-16 rounded-2xl object-cover ring-2 ring-primary/20" />
                 <div>
                   <h4 className="font-bold text-xl">{driver.name}</h4>
-                  <p className="text-sm text-foreground/50">Score: {driver.performanceScore}/5.0</p>
+                  <p className="text-sm text-foreground/50">Score: {driver.performanceScore}/100</p>
                 </div>
               </div>
               <div className="space-y-3">
@@ -162,18 +195,15 @@ export default function ShipmentDetails() {
               <p className="text-foreground/50 font-medium">No Vehicle Assigned</p>
             </Card>
           )}
-
-          <Card title="Risk Assessment" className="bg-amber-500/5 border-amber-500/20">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-500 mt-0.5" />
-              <div>
-                <p className="text-sm font-bold text-amber-900/70 dark:text-amber-200">Moderate Delay Risk</p>
-                <p className="text-xs text-amber-900/50 dark:text-amber-400/60 mt-1">Based on current traffic patterns in {shipment.destination.city}.</p>
-              </div>
-            </div>
-          </Card>
         </div>
       </div>
+
+      {showReport && (
+        <IncidentReportModal 
+          shipment={shipment} 
+          onClose={() => setShowReport(false)} 
+        />
+      )}
     </div>
   );
 }

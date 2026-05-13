@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { useOps } from '../context/OpsContext';
 import { Card, Badge } from '../components/ui-shared';
 import { Phone, Star } from 'lucide-react';
+import { DriverScorecard } from '../components/DriverScorecard';
+import {type Driver } from '../types';
 
 export default function DriversPage() {
   const { drivers } = useOps();
+  const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
 
   return (
     <div className="p-8 space-y-8">
@@ -42,12 +46,22 @@ export default function DriversPage() {
               </div>
             </div>
 
-            <button className="w-full mt-4 py-2 bg-foreground/5 hover:bg-primary/10 hover:text-primary rounded-xl text-sm font-bold transition-all">
+            <button 
+              onClick={() => setSelectedDriver(driver)}
+              className="w-full mt-4 py-2 bg-foreground/5 hover:bg-primary/10 hover:text-primary rounded-xl text-sm font-bold transition-all"
+            >
               View Analytics
             </button>
           </Card>
         ))}
       </div>
+
+      {selectedDriver && (
+        <DriverScorecard 
+          driver={selectedDriver} 
+          onClose={() => setSelectedDriver(null)} 
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useOps } from '../context/OpsContext';
-import { Card, StatusBadge, Badge, FormattedDate } from '../components/ui-shared';
+import { Card, StatusBadge, Badge, FormattedDate, RiskBadge, CountdownTimer } from '../components/ui-shared';
 import { 
   Search, 
   Filter, 
@@ -8,9 +8,10 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { calculateRiskScore } from '../lib/utils';
 
 export default function ShipmentsPage() {
-  const { shipments } = useOps();
+  const { shipments, drivers } = useOps();
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredShipments = shipments.filter(s => 
@@ -52,8 +53,9 @@ export default function ShipmentsPage() {
                 <th className="py-4 px-6">Client</th>
                 <th className="py-4 px-6">Route</th>
                 <th className="py-4 px-6">Priority</th>
+                <th className="py-4 px-6">Risk</th>
                 <th className="py-4 px-6">Status</th>
-                <th className="py-4 px-6">ETA</th>
+                <th className="py-4 px-6">SLA Countdown</th>
                 <th className="py-4 px-6 text-right">Action</th>
               </tr>
             </thead>
@@ -82,12 +84,19 @@ export default function ShipmentsPage() {
                       {shp.priority}
                     </Badge>
                   </td>
+                  <td className="py-5 px-6">
+                    <RiskBadge risk={calculateRiskScore(shp, drivers.find(d => d.id === shp.driverId))} />
+                  </td>
                   <td className="py-5 px-6"><StatusBadge status={shp.status} /></td>
                   <td className="py-5 px-6">
-                    <div className="flex items-center gap-2 text-sm">
-                      <Calendar className="w-3.5 h-3.5 text-foreground/30" />
-                      <FormattedDate date={shp.eta} />
-                    </div>
+                    {shp.status !== 'DELIVERED' ? (
+                      <CountdownTimer targetDate={shp.eta} />
+                    ) : (
+                      <div className="flex items-center gap-2 text-sm text-foreground/40">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <FormattedDate date={shp.eta} />
+                      </div>
+                    )}
                   </td>
                   <td className="py-5 px-6 text-right">
                     <Link to={`/shipments/${shp.id}`} className="inline-flex items-center gap-1 text-primary hover:underline text-sm font-medium">

@@ -5,9 +5,10 @@ import {
   Users, 
   ShieldAlert, 
   BarChart3, 
+  Activity,
+  MessageSquare,
   Settings,
-  Package,
-  Activity
+  Package
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { ThemeToggle } from './ThemeToggle';
@@ -58,7 +59,14 @@ export const Sidebar = () => {
         })}
       </nav>
 
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-border space-y-2">
+        <button 
+          onClick={() => (window as any).toggleWhatsApp?.()}
+          className="flex items-center gap-3 px-3 py-2 w-full rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-all group"
+        >
+          <MessageSquare className="w-5 h-5 group-hover:scale-110 transition-transform" />
+          <span className="font-bold text-sm">WhatsApp Demo</span>
+        </button>
         <button className="flex items-center gap-3 px-3 py-2 w-full rounded-lg hover:bg-surface-accent text-foreground/70 transition-colors">
           <Settings className="w-5 h-5" />
           <span className="font-medium">Settings</span>
